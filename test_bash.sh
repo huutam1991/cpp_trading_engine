@@ -17,8 +17,8 @@ build_all() {
     cd "${BUILD_DIR}"
 
     cmake .. \
-        -DCMAKE_CXX_COMPILER=g++ \
-        -DCMAKE_C_COMPILER=gcc \
+        -DCMAKE_CXX_COMPILER=g++-14 \
+        -DCMAKE_C_COMPILER=gcc-14 \
         -DENABLE_UNITY_BUILD=OFF \
         -DBUILD_ONLY="core;sts;identitystore;s3;ec2"
 
