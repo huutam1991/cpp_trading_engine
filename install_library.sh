@@ -124,6 +124,7 @@ install_dependency_packages() {
     install_if_missing libssl-dev
     install_if_missing libsasl2-dev
     install_if_missing libboost-all-dev
+    install_if_missing libfmt-dev
     install_if_missing libspdlog-dev
 
     install_mongosh_if_missing
