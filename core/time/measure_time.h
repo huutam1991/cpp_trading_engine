@@ -4,6 +4,8 @@
 #include <x86intrin.h>
 #include <spdlog/spdlog.h>
 #include <cstdint>
+#include <thread>
+#include <chrono>
 
 #include <enum_reflect/enum_reflect.h>
 #include <utils/util_macros.h>
