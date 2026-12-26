@@ -117,6 +117,8 @@ install_dependency_packages() {
     install_if_missing curl
     install_if_missing git
     install_if_missing build-essential
+    install_if_missing gcc-14
+    install_if_missing g++-14
     install_if_missing libgflags-dev
     install_if_missing libmongoc-1.0-0
     install_if_missing libbson-1.0-0
