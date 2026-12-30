@@ -48,7 +48,14 @@ public:
         Json accounts_json;
         for (const auto& account : accounts)
         {
-            accounts_json.push_back(account->get_key_name());
+            if (account != nullptr)
+            {
+                accounts_json.push_back(account->get_key_name());
+            }
+            else
+            {
+                accounts_json.push_back("UNKNOWN_ACCOUNT");
+            }
         }
 
         Json instruments_json;
