@@ -9,20 +9,15 @@ class BinanceQuoterSpot : public BinanceQuoter
 private:
     std::string m_url = BINANCE_SPOT_REST_URL;
     std::string m_port = BINANCE_SPOT_REST_PORT;
-    std::string m_ws_url = BINANCE_SPOT_WS_URL;
-    std::string m_ws_port = BINANCE_SPOT_WS_PORT;
+    std::string m_ws_url = "ws-api.binance.com";
+    std::string m_ws_port = "443";
 
     EpollBase* m_epoll_base = nullptr;
 
     // Websocket to get order data
     std::shared_ptr<HttpsClientWebsocket> m_websocket;
-    std::string m_listen_key;
     void init_websocket();
-    Task<std::string> get_listen_key();
-
-    // Task to keep listen key alive
-    Task<void> m_keep_listen_key_task = nullptr;
-    Task<void> keep_listen_key();
+    void subscribe_user_data_stream();
 
 protected:
     virtual std::string& get_url() override;

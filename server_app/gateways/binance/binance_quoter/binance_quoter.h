@@ -7,6 +7,7 @@ class BinanceQuoter
 {
     EpollBase* m_epoll_base = (EpollBase*)EventBaseManager::get_event_base_by_id(EventBaseID::EPOLL_GATEWAY);
 
+protected:
     std::string getTimestamp();
     std::string getSignature(std::string& query);
     std::string encryptWithHMAC(const char* key, const char* data);

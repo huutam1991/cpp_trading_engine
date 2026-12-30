@@ -1,5 +1,4 @@
 #include <network/external_request/https_client_async.h>
-#include <time/timer.h>
 #include <time/measure_time.h>
 
 #include <gateways/binance/binance_quoter/binance_quoter_spot.h>
@@ -12,29 +11,26 @@ BinanceQuoterSpot::BinanceQuoterSpot(std::shared_ptr<AccountBase> account) : Bin
     {
         m_url = BINANCE_TESTNET_SPOT_REST_URL;
         m_port = BINANCE_TESTNET_SPOT_REST_PORT;
-        m_ws_url = BINANCE_TESTNET_SPOT_WS_URL;
-        m_ws_port = BINANCE_TESTNET_SPOT_WS_PORT;
+        // Demo Trading and Spot Testnet use different API keys and hosts.
+        m_ws_url = (m_url == "demo-api.binance.com")
+            ? "demo-ws-api.binance.com"
+            : "ws-api.testnet.binance.vision";
     }
     else
     {
         m_url = BINANCE_SPOT_REST_URL;
         m_port = BINANCE_SPOT_REST_PORT;
-        m_ws_url = BINANCE_SPOT_WS_URL;
-        m_ws_port = BINANCE_SPOT_WS_PORT;
+        m_ws_url = "ws-api.binance.com";
     }
 
     // Event base: GATEWAY
     m_epoll_base = (EpollBase*)EventBaseManager::get_event_base_by_id(EventBaseID::EPOLL_GATEWAY);
 
     init_websocket();
-
-    m_keep_listen_key_task = keep_listen_key();
-    m_keep_listen_key_task.start_running_on(m_epoll_base);
 }
 
 BinanceQuoterSpot::~BinanceQuoterSpot()
 {
-    m_keep_listen_key_task.destroy();
 }
 
 std::string& BinanceQuoterSpot::get_url()
@@ -49,25 +45,42 @@ std::string& BinanceQuoterSpot::get_port()
 
 void BinanceQuoterSpot::init_websocket()
 {
-    // Get listen key
-    auto task = this->get_listen_key();
-    auto future = task.get_future();
-
-    task.start_running_on(m_epoll_base);
-    m_listen_key = future.get();
-
-    m_websocket = std::make_shared<HttpsClientWebsocket>(m_epoll_base, m_ws_url, std::stoi(m_ws_port), "/ws",
+    m_websocket = std::make_shared<HttpsClientWebsocket>(m_epoll_base, m_ws_url, std::stoi(m_ws_port), "/ws-api/v3",
         // on_connect
         [this]() -> Task<void>
         {
             spdlog::info("BinanceQuoterSpot websocket connected");
+            subscribe_user_data_stream();
             co_return;
         },
         // on_message
         [this](std::string buffer) -> Task<void>
         {
             // MeasureTime a("Handle order data");
-            Json json = Json::parse(buffer);
+            Json message = Json::parse(buffer);
+
+            if (message.has_field("id") && message["id"] == "subscribe-user-data")
+            {
+                if (message.has_field("status") && (int)message["status"] == 200)
+                    spdlog::info("BinanceQuoterSpot user data stream subscribed");
+                else
+                    spdlog::error("BinanceQuoterSpot subscription failed, status: {}", (int)message["status"]);
+
+                co_return;
+            }
+
+            if (!message.has_field("event"))
+                co_return;
+
+            Json json = message["event"];
+            if (!json.has_field("e"))
+                co_return;
+
+            if (json["e"] == "eventStreamTerminated")
+            {
+                spdlog::error("BinanceQuoterSpot user data stream terminated");
+                co_return;
+            }
 
             spdlog::warn("BinanceQuoterSpot websocket message: {}", json);
 
@@ -162,40 +175,19 @@ void BinanceQuoterSpot::init_websocket()
     );
 }
 
-Task<std::string> BinanceQuoterSpot::get_listen_key()
+void BinanceQuoterSpot::subscribe_user_data_stream()
 {
-    HttpsClientRequest client(m_epoll_base, m_url, std::stoi(m_port));
-    client.add_header("X-MBX-APIKEY", m_api_key);
+    const std::string timestamp = getTimestamp();
+    std::string payload = "apiKey=" + m_api_key + "&timestamp=" + timestamp;
 
-    HttpsClientResponse response = co_await client.post("/api/v3/userDataStream", "");
-    Json data = Json::parse(response.body);
+    Json request;
+    request["id"] = "subscribe-user-data";
+    request["method"] = "userDataStream.subscribe.signature";
+    request["params"]["apiKey"] = m_api_key;
+    request["params"]["timestamp"] = static_cast<size_t>(std::stoull(timestamp));
+    request["params"]["signature"] = getSignature(payload);
 
-    if (data.has_field("code") && (double)data["code"] < 0)
-    {
-        spdlog::error("BinanceQuoterSpot - Error fetching listen key: {}", data);
-    }
-    else
-    {
-        spdlog::debug("BinanceQuoterSpot - listenKey: {}", data);
-    }
-
-    co_return data["listenKey"];
-}
-
-Task<void> BinanceQuoterSpot::keep_listen_key()
-{
-    while (true)
-    {
-        co_await Timer::sleep_for(30000);
-
-        HttpsClientRequest client(m_epoll_base, m_url, std::stoi(m_port));
-        client.add_header("X-MBX-APIKEY", m_api_key);
-
-        HttpsClientResponse response = co_await client.put("/api/v3/userDataStream?listenKey=" + m_listen_key, "");
-        Json data = Json::parse(response.body);
-
-        spdlog::debug("BinanceQuoterSpot, re-active m_listen_key = {}", m_listen_key);
-    }
+    m_websocket->write(request.get_string_value_dynamic());
 }
 
 Task<Json> BinanceQuoterSpot::get_open_orders(std::string symbol)
