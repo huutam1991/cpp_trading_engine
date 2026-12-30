@@ -21,7 +21,8 @@ std::unordered_map<StrategyState, StrategyStateBase*> StrategyMeanReversion::ini
     std::unordered_map<StrategyState, StrategyStateBase*> strategy_states;
 
     // Get ExchangeId from account
-    ExchangeId exchange_id = m_config->accounts[0]->get_exchange_id();
+    AccountBase* account = m_config->get_account(0);
+    ExchangeId exchange_id = account != nullptr ? account->get_exchange_id() : ExchangeId::BINANCE_TESTNET;
     m_gateway = GatewayManager::instance().get_gateway(exchange_id);
 
     // Subscribe instrument to gateway

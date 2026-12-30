@@ -7,12 +7,23 @@
 #include <instrument/instrument.h>
 #include <order/simulator_order.h>
 
-struct StrategyConfigBase
+class StrategyConfigBase
 {
     std::vector<std::shared_ptr<AccountBase>> accounts;
+
+public:
     std::vector<const Instrument*> instruments;
     bool is_real_trading = SimulatorOrder::get_active() ? false : true;
     bool is_running = false;
+
+    AccountBase* get_account(size_t index) const
+    {
+        if (index < accounts.size())
+        {
+            return accounts[index].get();
+        }
+        return nullptr;
+    }
 
     void resize(size_t num_accounts, size_t num_instruments)
     {
