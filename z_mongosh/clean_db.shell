@@ -1,0 +1,2 @@
+# Run in mongoshell
+db.adminCommand({ listDatabases: 1 }).databases.filter(d => !["admin", "config", "local"].includes(d.name)).forEach(d => db.getSiblingDB(d.name).dropDatabase())
