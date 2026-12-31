@@ -25,9 +25,9 @@ std::unordered_map<StrategyState, StrategyStateBase*> StrategyMeanReversion::ini
     ExchangeId exchange_id = account != nullptr ? account->get_exchange_id() : ExchangeId::BINANCE_TESTNET;
     m_gateway = GatewayManager::instance().get_gateway(exchange_id);
 
-    // Subscribe instrument to gateway
-    const Instrument* instrument = m_config->instruments[0];
-    m_gateway->subscribe_instrument(instrument);
+    // // Subscribe instrument to gateway
+    // const Instrument* instrument = m_config->instruments[0];
+    // m_gateway->subscribe_instrument(instrument);
 
     strategy_states[StrategyState::RUN] = new StrategyMeanReversionStateRun(m_gateway, get_config_reference(), m_spread_captures);
     strategy_states[StrategyState::STOP] = new StrategyMeanReversionStateStop(m_gateway, get_config_reference(), m_spread_captures);
