@@ -81,4 +81,5 @@ struct AccountManager
     static std::shared_ptr<AccountBase> get_account_by_key(const std::string& key);
     static std::expected<bool, std::string> add_account(Json& account_json);
     static std::expected<bool, std::string> set_active_account(const std::string& account_key, bool is_active);
+    static bool is_actived_account(const std::string& account_key);
 };

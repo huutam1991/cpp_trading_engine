@@ -133,3 +133,14 @@ std::expected<bool, std::string> AccountManager::set_active_account(const std::s
 
     return true;
 }
+
+bool AccountManager::is_actived_account(const std::string& account_key)
+{
+    auto& all_accounts = get_all_accounts();
+    auto it = all_accounts.find(account_key);
+    if (it != all_accounts.end())
+    {
+        return it->second->is_active();
+    }
+    return false;
+}
