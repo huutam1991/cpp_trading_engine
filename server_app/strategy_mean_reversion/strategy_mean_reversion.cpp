@@ -27,7 +27,7 @@ std::unordered_map<StrategyState, StrategyStateBase*> StrategyMeanReversion::ini
 
     // Subscribe instrument to gateway
     const Instrument* instrument = m_config->instruments[0];
-    m_gateway->subscribe_instruments({instrument});
+    m_gateway->subscribe_instrument(instrument);
 
     strategy_states[StrategyState::RUN] = new StrategyMeanReversionStateRun(m_gateway, get_config_reference(), m_spread_captures);
     strategy_states[StrategyState::STOP] = new StrategyMeanReversionStateStop(m_gateway, get_config_reference(), m_spread_captures);
