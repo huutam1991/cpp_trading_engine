@@ -117,26 +117,25 @@ const strategyIsRunning = computed(() => strategyConfig.value?.is_running === tr
 
 const strategyIsRealTrading = computed(() => strategyConfig.value?.is_real_trading === true)
 
-const strategyInstruments = computed<InstrumentItem[]>(() => {
+const strategyInstruments = computed<(InstrumentItem | null)[]>(() => {
   const value = strategyConfig.value?.instruments
 
   if (!Array.isArray(value)) {
     return []
   }
 
-  return value
-    .map((item) => toInstrumentItem(item))
-    .filter((item): item is InstrumentItem => item !== null)
+  // Preserve every backend slot, including null, so indices remain aligned.
+  return value.map((item) => toInstrumentItem(item))
 })
 
-const strategyAccounts = computed<string[]>(() => {
+const strategyAccounts = computed<(string | null)[]>(() => {
   const value = strategyConfig.value?.accounts
 
   if (!Array.isArray(value)) {
     return []
   }
 
-  return value.filter((item): item is string => typeof item === 'string')
+  return value.map((item) => typeof item === 'string' ? item : null)
 })
 
 const activeAccounts = computed(() => accounts.value.filter((account) => account.is_active))
@@ -307,7 +306,11 @@ function toInstrumentItem(value: JsonValue): InstrumentItem | null {
   return value as unknown as InstrumentItem
 }
 
-function instrumentOptionValue(instrument: InstrumentItem): string {
+function instrumentOptionValue(instrument: InstrumentItem | null): string {
+  if (!instrument) {
+    return ''
+  }
+
   return JSON.stringify([
     instrument.exchange_id,
     instrument.symbol,
@@ -316,12 +319,12 @@ function instrumentOptionValue(instrument: InstrumentItem): string {
   ])
 }
 
-function instrumentDisplayName(instrument: InstrumentItem): string {
-  return `${instrument.symbol} | ${instrument.exchange_id}`
+function instrumentDisplayName(instrument: InstrumentItem | null): string {
+  return instrument ? `${instrument.symbol} | ${instrument.exchange_id}` : 'Select an instrument'
 }
 
-function accountInfo(accountKey: string): AccountItem | null {
-  return accounts.value.find((account) => account.key === accountKey) ?? null
+function accountInfo(accountKey: string | null): AccountItem | null {
+  return accountKey ? accounts.value.find((account) => account.key === accountKey) ?? null : null
 }
 
 function flattenJson(root: JsonObject, excludedRootKeys?: Set<string>): ConfigRow[] {
@@ -775,12 +778,22 @@ function updateInstrumentAtIndex(index: number, event: Event) {
     return
   }
 
+  const configuredInstruments = strategyConfig.value.instruments
+
+  if (!Array.isArray(configuredInstruments) || index < 0 || index >= configuredInstruments.length) {
+    return
+  }
+
+  if (target.value === '') {
+    configuredInstruments[index] = null
+    return
+  }
+
   const instrument = subscribedInstruments.value.find(
     (item) => instrumentOptionValue(item) === target.value,
   )
-  const configuredInstruments = strategyConfig.value.instruments
 
-  if (!instrument || !Array.isArray(configuredInstruments) || index >= configuredInstruments.length) {
+  if (!instrument) {
     return
   }
 
@@ -796,11 +809,11 @@ function updateAccountAtIndex(index: number, event: Event) {
 
   const configuredAccounts = strategyConfig.value.accounts
 
-  if (!Array.isArray(configuredAccounts) || index >= configuredAccounts.length) {
+  if (!Array.isArray(configuredAccounts) || index < 0 || index >= configuredAccounts.length) {
     return
   }
 
-  configuredAccounts[index] = target.value
+  configuredAccounts[index] = target.value || null
 }
 
 function toggleRealTrading() {
@@ -1257,8 +1270,10 @@ onBeforeUnmount(() => {
                       :disabled="instrumentsLoading"
                       @change="updateInstrumentAtIndex(index, $event)"
                     >
+                      <option value="">Select an instrument</option>
+
                       <option
-                        v-if="!subscribedInstruments.some((item) => instrumentOptionValue(item) === instrumentOptionValue(instrument))"
+                        v-if="instrument && !subscribedInstruments.some((item) => instrumentOptionValue(item) === instrumentOptionValue(instrument))"
                         :value="instrumentOptionValue(instrument)"
                       >
                         {{ instrumentDisplayName(instrument) }}
@@ -1321,10 +1336,12 @@ onBeforeUnmount(() => {
                     <select
                       class="config-input config-select special-select"
                       :class="{ 'inactive-selection': accountInfo(accountKey) && !accountInfo(accountKey)?.is_active }"
-                      :value="accountKey"
+                      :value="accountKey ?? ''"
                       :disabled="accountsLoading"
                       @change="updateAccountAtIndex(index, $event)"
                     >
+                      <option value="">Select an account</option>
+
                       <option
                         v-if="accountKey && !accounts.some((item) => item.key === accountKey)"
                         :value="accountKey"
