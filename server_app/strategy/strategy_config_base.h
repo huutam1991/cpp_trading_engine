@@ -84,6 +84,11 @@ public:
             for (size_t i = 0; i < instruments.size(); i++)
             {
                 auto& instrument = instruments[i];
+                if (instrument == nullptr)
+                {
+                    continue;
+                }
+
                 std::string symbol = instrument["symbol"];
                 std::string exchange_id = instrument["exchange_id"];
 
