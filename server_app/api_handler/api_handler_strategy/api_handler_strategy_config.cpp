@@ -43,12 +43,14 @@ std::expected<void, std::string> APIHandlerStrategyConfig::check_valid_account(J
         }
     }
 
-    for (const auto& account : data["accounts"].array())
+    auto accounts = data["accounts"].array();
+    for (size_t i = 0; i < accounts.size(); i++)
     {
+        Json account = accounts[i];
         if (AccountManager::is_actived_account(account.get_string_value()) == false)
         {
-            std::string msg = "account [" + account.get_string_value() + "] is not active";
-            return std::unexpected(msg);
+            account.set_is_string_format(false);
+            return std::unexpected("account [" + account.get_string_value() + "] is not active");
         }
     }
 
