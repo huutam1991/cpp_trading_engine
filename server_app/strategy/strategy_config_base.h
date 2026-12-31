@@ -27,14 +27,8 @@ public:
 
     void resize(size_t num_accounts, size_t num_instruments)
     {
-        accounts.resize(num_accounts);
+        accounts.resize(num_accounts, nullptr);
         instruments.resize(num_instruments);
-
-        for (size_t i = 0; i < num_accounts; i++)
-        {
-            // Default is BINANCE_REAL_1
-            accounts[i] = AccountManager::get_account_by_key("BINANCE_REAL_1");
-        }
 
         for (size_t i = 0; i < num_instruments; i++)
         {
@@ -48,19 +42,24 @@ public:
         Json accounts_json;
         for (const auto& account : accounts)
         {
-            if (account != nullptr)
+            if (account == nullptr)
             {
-                accounts_json.push_back(account->get_key_name());
+                accounts_json.push_back(nullptr);
+                continue;
             }
-            else
-            {
-                accounts_json.push_back("UNKNOWN_ACCOUNT");
-            }
+
+            accounts_json.push_back(account->get_key_name());
         }
 
         Json instruments_json;
         for (const auto& instrument : instruments)
         {
+            if (instrument == nullptr)
+            {
+                instruments_json.push_back(nullptr);
+                continue;
+            }
+
             instruments_json.push_back(instrument->to_json());
         }
 
@@ -81,22 +80,22 @@ public:
         // Only load from [data], if it is valid
         if (data.has_field("accounts") && data.has_field("instruments"))
         {
-            res.accounts.clear();
-            res.instruments.clear();
-
-            for (const auto& account : data["accounts"].array())
+            auto accounts = data["accounts"].array();
+            for (size_t i = 0; i < accounts.size(); i++)
             {
-                res.accounts.push_back(AccountManager::get_account_by_key((std::string)account));
+                res.accounts[i] = AccountManager::get_account_by_key((std::string)accounts[i]);
             }
 
-            for (auto& instrument : data["instruments"].array())
+            auto instruments = data["instruments"].array();
+            for (size_t i = 0; i < instruments.size(); i++)
             {
+                auto& instrument = instruments[i];
                 std::string symbol = instrument["symbol"];
                 std::string exchange_id = instrument["exchange_id"];
 
-                res.instruments.push_back(Instrument::get_instrument_by_symbol(
+                res.instruments[i] = Instrument::get_instrument_by_symbol(
                     enum_reflect::enum_value<ExchangeId>(exchange_id),
-                    symbol)
+                    symbol
                 );
             }
 
