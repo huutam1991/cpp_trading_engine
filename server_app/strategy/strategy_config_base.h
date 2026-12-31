@@ -28,13 +28,7 @@ public:
     void resize(size_t num_accounts, size_t num_instruments)
     {
         accounts.resize(num_accounts, nullptr);
-        instruments.resize(num_instruments);
-
-        for (size_t i = 0; i < num_instruments; i++)
-        {
-            // Default is BTC-USDC-PERPETUAL
-            instruments[i] = Instrument::get_instrument_by_symbol(ExchangeId::BINANCE, "BTC-USDC-PERPETUAL");
-        }
+        instruments.resize(num_instruments, nullptr);
     }
 
     Json to_json() const
