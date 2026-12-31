@@ -40,6 +40,50 @@ Task<HttpResponse> APIHandlerStrategyConfig::child_handle()
     {
         Json config_data = m_request->get_body_json();
         Json config = Json::parse(config_data.get_string_value());
+
+        // Check if instruments and accounts are not null
+        if (!config.has_field("instruments") || !config.has_field("accounts"))
+        {
+            response["data"] = config;
+            response["msg"] = "instruments and accounts must not be null";
+            response["status_code"] = OK_200;
+            response["error"] = true;
+            co_return HttpResponse(OK_200, response);
+        }
+        else
+        {
+            Json instruments = config["instruments"];
+            Json accounts = config["accounts"];
+
+            bool has_null_instrument = false;
+            for (const auto& instrument : instruments.array())
+            {
+                if (instrument == nullptr)
+                {
+                    has_null_instrument = true;
+                }
+            }
+
+            bool has_null_account = false;
+            for (const auto& account : accounts.array())
+            {
+                if (account == nullptr)
+                {
+                    has_null_account = true;
+                }
+            }
+
+            if (has_null_instrument || has_null_account)
+            {
+                response["data"] = config;
+                response["msg"] = "instruments and accounts must not be null";
+                response["status_code"] = OK_200;
+                response["error"] = true;
+                co_return HttpResponse(OK_200, response);
+            }
+        }
+
+
         Json update_result = StrategyManager::instance().update_config_by_strategy(strategy_name, config);
 
         if (update_result.has_field("code") && (int)update_result["code"] < 0)
