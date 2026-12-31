@@ -47,7 +47,8 @@ std::expected<void, std::string> APIHandlerStrategyConfig::check_valid_account(J
     {
         if (AccountManager::is_actived_account(account.get_string_value()) == false)
         {
-            return std::unexpected("account [" + account.get_string_value() + "] is not active");
+            std::string msg = "account [" + account.get_string_value() + "] is not active";
+            return std::unexpected(msg);
         }
     }
 
