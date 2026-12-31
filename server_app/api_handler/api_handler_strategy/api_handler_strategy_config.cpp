@@ -1,5 +1,6 @@
 #include <api_handler/api_handler_strategy/api_handler_strategy_config.h>
 #include <strategy/strategy_manager.h>
+#include <account/account_manager.h>
 
 #include <json/json.h>
 
@@ -7,6 +8,50 @@ APIHandlerStrategyConfig::APIHandlerStrategyConfig(HttpRequest* request) : APIHa
 {
     m_need_check_authentication = true;
     add_mandatory_params({"strategy_name"});
+}
+
+std::expected<void, std::string> APIHandlerStrategyConfig::check_valid_instrument(Json& data)
+{
+    if (!data.has_field("instruments"))
+    {
+        return std::unexpected("instruments must not be null");
+    }
+
+    for (const auto& instrument : data["instruments"].array())
+    {
+        if (instrument == nullptr)
+        {
+            return std::unexpected("instruments must not be null");
+        }
+    }
+
+    return {};
+}
+
+std::expected<void, std::string> APIHandlerStrategyConfig::check_valid_account(Json& data)
+{
+    if (!data.has_field("accounts"))
+    {
+        return std::unexpected("accounts must not be null");
+    }
+
+    for (const auto& account : data["accounts"].array())
+    {
+        if (account == nullptr)
+        {
+            return std::unexpected("accounts must not be null");
+        }
+    }
+
+    for (const auto& account : data["accounts"].array())
+    {
+        if (AccountManager::is_actived_account(account.get_string_value()) == false)
+        {
+            return std::unexpected("account [" + account.get_string_value() + "] is not active");
+        }
+    }
+
+    return {};
 }
 
 Task<HttpResponse> APIHandlerStrategyConfig::child_handle()
@@ -41,48 +86,27 @@ Task<HttpResponse> APIHandlerStrategyConfig::child_handle()
         Json config_data = m_request->get_body_json();
         Json config = Json::parse(config_data.get_string_value());
 
-        // Check if instruments and accounts are not null
-        if (!config.has_field("instruments") || !config.has_field("accounts"))
+        // Check valid instruments
+        auto instrument_check_result = check_valid_instrument(config);
+        if (!instrument_check_result.has_value())
         {
             response["data"] = config;
-            response["msg"] = "instruments and accounts must not be null";
+            response["msg"] = instrument_check_result.error();
             response["status_code"] = OK_200;
             response["error"] = true;
             co_return HttpResponse(OK_200, response);
         }
-        else
+
+        // Check valid accounts
+        auto account_check_result = check_valid_account(config);
+        if (!account_check_result.has_value())
         {
-            Json instruments = config["instruments"];
-            Json accounts = config["accounts"];
-
-            bool has_null_instrument = false;
-            for (const auto& instrument : instruments.array())
-            {
-                if (instrument == nullptr)
-                {
-                    has_null_instrument = true;
-                }
-            }
-
-            bool has_null_account = false;
-            for (const auto& account : accounts.array())
-            {
-                if (account == nullptr)
-                {
-                    has_null_account = true;
-                }
-            }
-
-            if (has_null_instrument || has_null_account)
-            {
-                response["data"] = config;
-                response["msg"] = "instruments and accounts must not be null";
-                response["status_code"] = OK_200;
-                response["error"] = true;
-                co_return HttpResponse(OK_200, response);
-            }
+            response["data"] = config;
+            response["msg"] = account_check_result.error();
+            response["status_code"] = OK_200;
+            response["error"] = true;
+            co_return HttpResponse(OK_200, response);
         }
-
 
         Json update_result = StrategyManager::instance().update_config_by_strategy(strategy_name, config);
 
