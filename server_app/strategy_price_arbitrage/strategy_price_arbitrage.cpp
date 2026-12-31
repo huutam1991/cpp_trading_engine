@@ -21,12 +21,6 @@ std::unordered_map<StrategyState, StrategyStateBase*> StrategyPriceArbitrage::in
 
 void StrategyPriceArbitrage::start()
 {
-    // Subscribe symbols
-    // auto ins1 = m_gateway->get_instrument_by_symbol(m_config->symbol_1);
-    // auto ins2 = m_gateway->get_instrument_by_symbol(m_config->symbol_2);
-    const Instrument* ins1 = m_config->instruments[0];
-    const Instrument* ins2 = m_config->instruments[1];
-    m_gateway->subscribe_instruments({ins1, ins2});
 }
 
 void StrategyPriceArbitrage::on_config_change(StrategyPriceArbitrageConfig new_config)
