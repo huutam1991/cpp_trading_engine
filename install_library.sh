@@ -56,11 +56,11 @@ install_if_missing() {
     local pkg="$1"
 
     if check_package "$pkg"; then
-        echo "✔ [$pkg] is already installed."
+        echo "[✔] $pkg is already installed."
         return
     fi
 
-    echo "✘ [$pkg] not found. Installing..."
+    echo "[✘] $pkg not found. Installing..."
     apt update -y
     apt install -y "$pkg"
 }
